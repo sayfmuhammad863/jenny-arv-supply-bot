@@ -167,6 +167,14 @@ globalThis.controller = {
     const myHp = alive.reduce((a,u) => a + u.hp, 0);
     const foeHpEst = seen.reduce((a,m) => a + (m.hpFrac / FP) * (rules.units[m.kind]?.hp || 100), 0);
     const retreat = tick > 600 && myScore - foeScore > 500 && alive.length <= 2 && (seen.some(m => m.kind === "mbt" || m.kind === "artillery") || [...memory.values()].some(m => m.kind === "artillery"));
+    // PHALANX COUNTER (kia): we lose by elimination while ahead on points.
+    // protect = big lead: preserve units, farm/contest only, never trade.
+    // fullHide = lead cannot be caught even if enemy farms most points: hide dispersed.
+    const lead = myScore - foeScore;
+    const remaining = (rules.maxTicks || 4800) - tick;
+    const protect = tick > 700 && lead > 1200;
+    const fullHide = tick > 1100 && lead > remaining * 5.5;
+    const enemyHeavies = [...memory.values()].filter(m => ["mbt","artillery","missile"].includes(m.kind) && tick - m.tick < 300).length;
     const orders = [];
     for (const u of alive) {
       const spec = rules.units[u.kind];
@@ -306,6 +314,33 @@ globalThis.controller = {
         const hob = objectives[homeFlankIdx];
         if (dist(u.x, u.y, hob.x, hob.y) > 3 * FP) { moveTo = fieldWaypoint(fields[homeFlankIdx], u.x, u.y, 3); halt = false; }
       }
+      // PHALANX COUNTER overrides: scout flees heavies early (never dies farming),
+      // MBT reverses out facing front armor vs a phalanx / when hurt with a lead,
+      // fullHide disperses everyone near spawn so they cannot be hunted together.
+      let overrideMove = null, reverseFace = false;
+      const heaviesSeen = seen.filter(m => ["mbt","artillery","missile"].includes(m.kind))
+        .sort((a,b) => dist(u.x,u.y,a.x,a.y) - dist(u.x,u.y,b.x,b.y));
+      const nearHeavy = heaviesSeen[0];
+      const nearHeavyD = nearHeavy ? dist(u.x, u.y, nearHeavy.x, nearHeavy.y) : 1e12;
+      const perpA = Math.atan2(spawn[1] * FP - centre[1], spawn[0] * FP - centre[0]) + Math.PI / 2;
+      const hidePt = [spawn[0] * FP + Math.cos(perpA) * (slot - 0.5) * 14 * FP + (u.kind === "scout" ? Math.cos(perpA) * 8 * FP : 0),
+                      spawn[1] * FP + Math.sin(perpA) * (slot - 0.5) * 14 * FP + (u.kind === "scout" ? Math.sin(perpA) * 8 * FP : 0)];
+      if (!danger && fullHide) {
+        overrideMove = nearHeavyD < 16 * FP
+          ? [u.x + (u.x - nearHeavy.x) * 1.5, u.y + (u.y - nearHeavy.y) * 1.5] : hidePt;
+        if (dist(u.x, u.y, hidePt[0], hidePt[1]) < 2 * FP && nearHeavyD > 18 * FP) overrideMove = null, halt = true, moveTo = null;
+      } else if (!danger && u.kind === "scout" && nearHeavy && nearHeavyD < (protect ? 20 : 17) * FP
+          && (heaviesSeen.length >= 2 || hpFrac < 0.7 || protect)) {
+        // flee toward spawn side, blended away from the heavy; return later via role goal
+        overrideMove = [(hidePt[0] + u.x + (u.x - nearHeavy.x)) / 2, (hidePt[1] + u.y + (u.y - nearHeavy.y)) / 2];
+      } else if (!danger && u.kind === "mbt" && nearHeavy && nearHeavyD < 25 * FP
+          && ((protect && (hpFrac < 0.62 || (!isHider && (enemyHeavies >= 3 || (enemyHeavies >= 2 && hpFrac < 0.85))) || (isHider && hpFrac < 0.7)))
+              || (enemyHeavies >= 3 && hpFrac < 0.75 && !isHider))) {
+        overrideMove = hidePt; reverseFace = nearHeavyD < 26 * FP;
+      } else if (!danger && u.kind === "mbt" && protect && hpFrac < 0.62 && !isHider) {
+        overrideMove = hidePt; reverseFace = !!(target && tDist < 26 * FP);
+        if (dist(u.x, u.y, hidePt[0], hidePt[1]) < 2 * FP && nearHeavyD > 20 * FP) overrideMove = null, halt = true, moveTo = null;
+      }
       if (target && !danger && tDist < 22 * FP && u.kind !== "scout" && o.canMove && !(isHider && halt && tDist > 10 * FP)) {
         // fight facing the enemy (front armor); reverse out instead of exposing rear
         const want = angleTo(u.x, u.y, target.x, target.y);
@@ -321,6 +356,16 @@ globalThis.controller = {
         else order.throttle = 0;
         if (u.blocked) { order.throttle = FP; order.steer = (tick >> 4) % 2 ? FP : -FP; }
         moveTo = null; halt = true;
+      }
+      if (overrideMove && o.canMove) {
+        if (reverseFace && target) {
+          // reverse out, front armor to enemy, keep firing
+          const want = angleTo(u.x, u.y, target.x, target.y);
+          const d = angDiff(u.heading, want);
+          order.steer = clamp(Math.round(d / spec.turnRate * FP), -FP, FP);
+          order.throttle = -FP;
+          moveTo = null; halt = true;
+        } else { moveTo = overrideMove; halt = false; }
       }
       if (moveTo && o.canMove) {
         let want = angleTo(u.x, u.y, moveTo[0], moveTo[1]);

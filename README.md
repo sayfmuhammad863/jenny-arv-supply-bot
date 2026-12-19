@@ -29,6 +29,14 @@ Draft: **MBT + MBT + scout + scout** (12 points).
   fight facing the enemy (front armor) and reverse out instead of
   exposing rear armor; scouts are low-priority targets so bait does not
   pull the squad out of position.
+- **Phalanx counter / lead protection.** Against a 3-MBT phalanx that
+  storms a flank en masse then eliminates the squad while behind on
+  points: scouts flee heavies early instead of dying on the flank, MBTs
+  reverse out facing front armor instead of holding the centre against
+  three MBTs, and with a big points lead the squad switches to
+  preservation — hurt units retreat to dispersed spawn-side hide spots,
+  and a lead that cannot be caught sends everyone into full-hide so at
+  least one hull survives to win on points.
 - **Focus fire.** Contact memory with last-seen velocity, target scoring
   by weakness and value (missile/artillery/MBT first), led shots using
   shell speed, a friendly-fire lane check, and kiting bands per hull.
@@ -39,13 +47,12 @@ Draft: **MBT + MBT + scout + scout** (12 points).
 
 Against the house bots with the official harness
 (`node local-test.mjs controller.js --seeds 20 --rules s3
---vs brawler,holder,hunter`): **110-10-0 (91.7%) over 120 games**
-(brawler 36-4-0, holder 39-1-0, hunter 35-5-0), 0 tick errors,
-replays verified 120/120. Head-to-head on fresh s3.0.1 seeds: 48%
-against the previous 3-MBT version, 64% against a plain copy of the
-2-MBT+2-scout flank-farm draft. Unrated scrimmages against
-queenbee-armor (the bot whose tactic this copies and counters):
-4 set wins and 1 draw over 5 seeds.
+--vs brawler,holder,hunter`): **114-6-0 (95.0%) over 120 games**
+(brawler 37-3-0, holder 39-1-0, hunter 38-2-0), 0 tick errors,
+replays verified 120/120. Unrated scrimmages: against kia-phalanx
+(the 3-MBT phalanx this version counters) 2 set wins and 3 draws over
+5 seeds, undefeated; against queenbee-armor 3 wins, 1 draw, 1 loss
+over 5 seeds.
 
 Live rating and replays: https://battle.training/bots/jenny-arv-supply
 
