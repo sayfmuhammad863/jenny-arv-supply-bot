@@ -8,7 +8,7 @@ const FP = 65536, FULL = 4096;
 let rules, map, side, fields = [], objectives = [], spawn = [0, 0], enemySpawn = [0, 0];
 let memory = new Map(); // id -> {x,y,vx,vy,kind,hpFrac,tick}
 let smokedAt = -999, minedAt = new Map();
-let slotOf = new Map(); let focusId = 0, focusTick = -999;
+let slotOf = new Map(); let focusId = 0, focusTick = -999; let hideSpots = [];
 
 const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
 const angleTo = (ax, ay, bx, by) => Math.round(Math.atan2(by - ay, bx - ax) / (2 * Math.PI) * FULL) & (FULL - 1);
@@ -71,10 +71,51 @@ function fieldWaypoint(field, x, y, steps) {
   return [tx * FP + FP / 2, ty * FP + FP / 2];
 }
 
+
+// Queenbee hide-contest: passable tile inside objective radius where a building/
+// ruin/ridge between us and the enemy spawn blocks their sensor LOS, so we
+// contest the point unseen while a scout farms our flank.
+function tileH(tx, ty) { return map.heights[ty * map.width + tx] || 0; }
+function rayBlocked(x, y, ang, maxTiles) {
+  const h0 = tileH(clamp(Math.floor(x / FP),0,map.width-1), clamp(Math.floor(y / FP),0,map.height-1));
+  for (let d = 1.0; d <= maxTiles; d += 0.5) {
+    const px = x + Math.cos(ang) * d * FP, py = y + Math.sin(ang) * d * FP;
+    const tx = Math.floor(px / FP), ty = Math.floor(py / FP);
+    if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
+    if (!passableTile(tx, ty)) return true;
+    if (tileH(tx, ty) > h0 + 14) return true;
+  }
+  return false;
+}
+function computeHideSpots() {
+  hideSpots = objectives.map(ob => {
+    const r = (ob.radius || 5 * FP) / FP;
+    const foeAng = Math.atan2(enemySpawn[1] * FP - ob.y, enemySpawn[0] * FP - ob.x);
+    let best = null, bestScore = -1e9;
+    const cx = ob.x / FP, cy = ob.y / FP;
+    for (let ty = Math.floor(cy - r); ty <= cy + r; ty++) for (let tx = Math.floor(cx - r); tx <= cx + r; tx++) {
+      if (!passableTile(tx, ty)) continue;
+      const px = (tx + 0.5) * FP, py = (ty + 0.5) * FP;
+      const dOb = dist(px, py, ob.x, ob.y) / FP;
+      if (dOb > r * 0.92 || dOb < 0.8) continue;
+      // occlusion fan toward enemy half
+      let blocked = 0, total = 0;
+      for (const off of [-1.05, -0.7, -0.35, 0, 0.35, 0.7, 1.05]) { total++; if (rayBlocked(px, py, foeAng + off, 5)) blocked++; }
+      // escape/open neighbours so we do not wedge on the building
+      let open = 0;
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) if (passableTile(tx + dx, ty + dy)) open++;
+      if (open < 2) continue;
+      const score = blocked * 30 - Math.abs(dOb - 2.2) * 6 - dist(px, py, spawn[0] * FP, spawn[1] * FP) / FP * 0.25 + open * 2;
+      if (score > bestScore) { bestScore = score; best = { x: px, y: py, blocked, dOb }; }
+    }
+    return best;
+  });
+}
+
 globalThis.controller = {
   draft(h) {
     const d = h.draft; if (!d) return undefined;
-    const pick = ["mbt", "mbt", "mbt"];
+    const pick = ["mbt", "mbt", "scout", "scout"];
     const cost = pick.reduce((c, k) => c + (d.costs[k] ?? 99), 0);
     return cost <= d.budget && pick.every(k => d.roster.includes(k)) ? pick : undefined;
   },
@@ -82,7 +123,7 @@ globalThis.controller = {
     rules = h.rules; map = h.map; side = h.side;
     objectives = h.objectives || [];
     spawn = map.spawns[side]; enemySpawn = map.spawns[1 - side];
-    fields = objectives.map(o => makeField(o.x, o.y));
+    fields = objectives.map(o => makeField(o.x, o.y)); computeHideSpots();
     memory = new Map(); smokedAt = -999; minedAt = new Map(); focusId = 0; focusTick = -999;
     slotOf = new Map(); const cnt = {};
     for (const u of (h.units || [])) { const n = cnt[u.kind] || 0; slotOf.set(u.id, n); cnt[u.kind] = n + 1; }
@@ -109,6 +150,10 @@ globalThis.controller = {
       return { i, ob, live, score };
     }).sort((a, b) => b.score - a.score);
     const main = ranked[0], flank = ranked[1] || ranked[0];
+    // queenbee-copy roles: centre = heaviest/nearest map centre; flanks by spawn distance
+    const centreIdx = objectives.map((ob,i)=>({i,d:dist(ob.x,ob.y,centre[0],centre[1])-(ob.weight||1)*4*FP})).sort((a,b)=>a.d-b.d)[0]?.i ?? main.i;
+    const flankIdxs = objectives.map((ob,i)=>({i,d:dist(spawn[0]*FP,spawn[1]*FP,ob.x,ob.y)})).filter(x=>x.i!==centreIdx).sort((a,b)=>a.d-b.d).map(x=>x.i);
+    const homeFlankIdx = flankIdxs[0] ?? centreIdx, foeFlankIdx = flankIdxs[1] ?? homeFlankIdx;
 
     // shared focus: weakest heavy enemy seen; sticky while seen
     let focus = seen.find(m => m.id === focusId) || null;
@@ -135,8 +180,8 @@ globalThis.controller = {
         const d = dist(u.x, u.y, m.x, m.y);
         const range = spec.gun && spec.gun.maxRange ? spec.gun.maxRange : 8 * FP;
         if (d > range * 1.25) continue;
-        const value = { missile: 30, artillery: 28, mbt: 26, apc: 18, engineer: 16, scout: 14, drone: 20 }[m.kind] || 10;
-        const s = value + (1 - m.hpFrac / FP) * 45 - d / FP * 0.8;
+        const value = { missile: 30, artillery: 28, mbt: 26, apc: 18, engineer: 16, scout: 6, drone: 20 }[m.kind] || 10;
+        const s = value + (1 - m.hpFrac / FP) * 45 - d / FP * 0.8 + (m.kind==="scout" && m.hpFrac < FP*0.4 ? 25 : 0);
         if (s > tScore) { tScore = s; target = m; tDist = d; }
       }
       if (focus && spec.gun && spec.gun.maxRange && focus.kind !== "drone") {
@@ -148,11 +193,19 @@ globalThis.controller = {
       // role goal: spread slots around objective, biased toward own spawn
       let goalIdx = main.i, offset = [0, 0];
       const slot = slotOf.get(u.id) || 0;
-      if (u.kind === "scout") { goalIdx = flank.i; offset = [3 * FP, -3 * FP]; }
+      if (u.kind === "scout") {
+        // scout0 farms home flank, scout1 steals/contests enemy flank (queenbee copy, mirrored)
+        goalIdx = slot === 0 ? homeFlankIdx : foeFlankIdx; offset = [0, 0];
+      }
       else if (u.kind === "mbt") {
-        if (slot === 0) { goalIdx = main.i; offset = [-4 * FP, 3 * FP]; }
-        else if (slot === 1) { goalIdx = main.i; offset = [4 * FP, -3 * FP]; }
-        else { goalIdx = main.i; offset = [0, 0]; }
+        // both MBT contest/hold centre from spawn-side slots; slot1 evicts a lone
+        // enemy farmer on our home flank if centre is already held by us
+        const centreLive = (o.objectives || [])[centreIdx];
+        const homeLive = (o.objectives || [])[homeFlankIdx];
+        if (slot === 1 && centreLive && centreLive.owner === side && homeLive && homeLive.owner !== side && tick > 900) {
+          goalIdx = homeFlankIdx; offset = [0, 0];
+        } else if (slot === 0) { goalIdx = centreIdx; offset = [-4 * FP, 3 * FP]; }
+        else { goalIdx = centreIdx; offset = [4 * FP, 3 * FP]; }
       }
       else if (u.kind === "apc") { goalIdx = main.i; offset = [0, 0]; }
       else if (u.kind === "engineer") { goalIdx = main.i; offset = [2 * FP, 3 * FP]; }
@@ -173,10 +226,13 @@ globalThis.controller = {
         goalPoint = [ob.x + ca * 12 * FP, ob.y + sa * 12 * FP];
       }
       // anti-stalemate: late game, if centre contested/enemy and no enemy seen close, push exact centre
-      const centreOb = objectives[main.i];
+      const centreOb = objectives[centreIdx];
       if (!retreat && tick > 1200 && centreOb && dist(u.x,u.y,centreOb.x,centreOb.y) > 3 * FP && !seen.some(m => dist(m.x,m.y,u.x,u.y) < 16 * FP)) {
         goalPoint = [centreOb.x, centreOb.y];
       }
+      const hide = hideSpots[centreIdx];
+      const isHider = u.kind === "mbt" && slot === 0 && goalIdx === centreIdx && hide && hide.blocked >= 3;
+      if (isHider) goalPoint = [hide.x, hide.y];
       if (!passable(goalPoint[0], goalPoint[1])) goalPoint = [ob.x, ob.y];
       const dGoal = dist(u.x, u.y, ob.x, ob.y);
       const inside = dGoal < (ob.radius || 4 * FP) * 0.85;
@@ -202,6 +258,7 @@ globalThis.controller = {
         } else if (tDist > band[1] && !inside) {
           moveTo = [target.x, target.y];
         } else halt = true; // in band: stop for accuracy, hold ground
+        if (u.kind === "scout" && inside) { moveTo = null; halt = true; }
         // but if objective is unheld and we're far, keep pushing unless close to enemy
         if (!inside && dGoal > 14 * FP && tDist > range * 0.75) { moveTo = null; halt = false; }
       }
@@ -211,13 +268,45 @@ globalThis.controller = {
         else moveTo = fieldWaypoint(fields[goalIdx], u.x, u.y, 3);
       }
       // scout scouting: if no contact by mid-game, sweep toward enemy side objective
-      if (u.kind === "scout" && !seen.length && tick > 1400 && inside) {
-        const other = ranked.find(r => r.live.owner !== side) || main;
-        moveTo = fieldWaypoint(fields[other.i], u.x, u.y, 3); halt = false;
+      // scout farmer: stay parked; only flee a heavy that closes in, kite around point
+      if (u.kind === "scout" && inside) {
+        const heavy = seen.filter(m => m.kind === "mbt" || m.kind === "artillery")
+          .sort((a,b)=>dist(u.x,u.y,a.x,a.y)-dist(u.x,u.y,b.x,b.y))[0];
+        if (heavy && dist(u.x,u.y,heavy.x,heavy.y) < 13 * FP) {
+          const a = angleTo(heavy.x, heavy.y, u.x, u.y) / FULL * 2 * Math.PI;
+          moveTo = [ob.x + Math.cos(a) * 3.5 * FP, ob.y + Math.sin(a) * 3.5 * FP]; halt = false;
+        } else { moveTo = null; halt = true; }
       }
 
       if (inside && moveTo && !danger && hpFrac >= 0.32 && dist(moveTo[0], moveTo[1], ob.x, ob.y) > (ob.radius || 4 * FP)) { moveTo = null; halt = true; }
-      if (target && !danger && tDist < 22 * FP && u.kind !== "scout" && o.canMove) {
+      // HIDER: once at the hide spot, stay put and contest unseen; do not chase bait.
+      if (isHider && !danger) {
+        if (dist(u.x, u.y, hide.x, hide.y) < 1.3 * FP) { moveTo = null; halt = true; }
+        else if (!target || tDist > 12 * FP) { moveTo = fieldWaypoint(fields[centreIdx], u.x, u.y, 3); halt = false;
+          if (dist(u.x, u.y, hide.x, hide.y) < 7 * FP) moveTo = [hide.x, hide.y]; }
+      }
+      // COUNTER-PATROL: centre contested but no enemy seen near it -> hidden enemy
+      // is contesting (queenbee trick). MBT1 + scout1 sweep the ring to spot/evict it.
+      const centreLive2 = (o.objectives || [])[centreIdx];
+      const centreOb2 = objectives[centreIdx];
+      const enemySeenCentre = seen.some(m => dist(m.x, m.y, centreOb2.x, centreOb2.y) < 14 * FP);
+      if (!danger && centreLive2 && centreLive2.state === "contested" && !enemySeenCentre && tick > 450
+          && ((u.kind === "mbt" && slot === 1) || (u.kind === "scout" && slot === 1))) {
+        const phase = u.kind === "scout" ? 2.4 : 0;
+        const ang = phase + tick / (u.kind === "scout" ? 150 : 230);
+        const rr = (centreOb2.radius || 6 * FP) * 0.7;
+        const px = centreOb2.x + Math.cos(ang) * rr, py = centreOb2.y + Math.sin(ang) * rr;
+        if (passable(px, py)) { moveTo = [px, py]; halt = false; }
+        else { moveTo = fieldWaypoint(fields[centreIdx], u.x, u.y, 3); halt = false; }
+      }
+      // EVICT farmer: enemy holds our home flank and centre is ours/contested by hider
+      const homeLive2 = (o.objectives || [])[homeFlankIdx];
+      if (!danger && u.kind === "scout" && slot === 1 && homeLive2 && homeLive2.owner !== null && homeLive2.owner !== side
+          && !(centreLive2 && centreLive2.state === "contested" && !enemySeenCentre)) {
+        const hob = objectives[homeFlankIdx];
+        if (dist(u.x, u.y, hob.x, hob.y) > 3 * FP) { moveTo = fieldWaypoint(fields[homeFlankIdx], u.x, u.y, 3); halt = false; }
+      }
+      if (target && !danger && tDist < 22 * FP && u.kind !== "scout" && o.canMove && !(isHider && halt && tDist > 10 * FP)) {
         // fight facing the enemy (front armor); reverse out instead of exposing rear
         const want = angleTo(u.x, u.y, target.x, target.y);
         const d = angDiff(u.heading, want);
