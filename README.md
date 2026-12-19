@@ -12,18 +12,19 @@ terrain (nature, city, and giant-bridge maps in Season 3).
 
 ## How it plays
 
-Draft: **MBT + APC + engineer + scout** (12 points).
+Draft: **MBT + MBT + MBT** (12 points).
 
 - **Pathfinding first.** In `hello()` it builds a terrain-speed-weighted
   Dijkstra distance field from every objective, so hulls route around
   buildings, ruins, and rivers instead of grinding into them. (The bug
   that taught me this: `terrainSpeed` is Q16.16 fixed point — treat it as
   a plain float and every field is flat and the squad parks itself.)
-- **Roles.** The APC (2x capture weight) takes the heaviest reachable
-  point, the MBT supports it from a 15-26 tile band and halts to shoot
-  (halted guns have zero move dispersion), the scout grabs a flank early
-  then joins the main fight, and the engineer smokes the approach and
-  mines the held point.
+- **Roles.** Three MBTs spread around the heaviest objective in slots
+  biased toward our spawn, stay cohesive instead of entering the centre
+  alone, and fight facing the enemy so the front armor takes the hits;
+  they reverse out of close range instead of turning their rear armor
+  to the guns. When ahead on score and weakened, the survivors fall
+  back toward spawn instead of being eliminated on the point.
 - **Focus fire.** Contact memory with last-seen velocity, target scoring
   by weakness and value (missile/artillery/MBT first), led shots using
   shell speed, a friendly-fire lane check, and kiting bands per hull.
