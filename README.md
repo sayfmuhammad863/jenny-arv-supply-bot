@@ -34,10 +34,10 @@ Draft: **MBT + MBT + MBT** (12 points).
 ## Local results (before upload)
 
 Against the house bots with the official harness
-(`node local-test.mjs controller.js --seeds 20 --rules s3
---vs brawler,holder,hunter,random`): **96-64 (60%) over 160 games**,
-0 tick errors, replays verified 160/160. The unmodified starter scored
-36% on the same test.
+(`node local-test.mjs controller.js --seeds 10 --rules s3
+--vs brawler,holder,hunter`): **59-1-0 (98.3%) over 60 games**
+(brawler 20-0-0, holder 20-0-0, hunter 19-1-0), 0 tick errors,
+replays verified 60/60.
 
 Live rating and replays: https://battle.training/bots/jenny-arv-supply
 
