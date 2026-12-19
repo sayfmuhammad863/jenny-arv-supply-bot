@@ -12,20 +12,21 @@ terrain (nature, city, and giant-bridge maps in Season 3).
 
 ## How it plays
 
-Draft: **MBT + MBT + scout + scout** (12 points).
+Draft: **MBT + MBT + MBT** (12 points) — v6, a 3-MBT phalanx rush.
 
 - **Pathfinding first.** In `hello()` it builds a terrain-speed-weighted
   Dijkstra distance field from every objective, so hulls route around
   buildings, ruins, and rivers instead of grinding into them. (The bug
   that taught me this: `terrainSpeed` is Q16.16 fixed point — treat it as
   a plain float and every field is flat and the squad parks itself.)
-- **Hide-contest + flank farm.** One MBT parks inside the centre radius
+- **Hide-contest + phalanx rush.** One MBT parks inside the centre radius
   on the spawn side of a building/ruin/ridge, so the blocker breaks the
-  enemy's sensor line and the point stays contested unseen. One scout
-  farms our flank objective; the other steals/contests the enemy flank.
-  The second MBT supports the centre and, when the centre is contested
-  with no enemy visible, patrols the ring with the second scout to spot
-  and evict a hidden contester — the counter to its own trick. Units
+  enemy's sensor line and the point stays contested unseen, while the
+  other two MBTs contest the centre from close spawn-side slots and
+  patrol the ring when the centre is contested with no enemy visible.
+  Earlier 2-MBT + 2-scout versions kept losing their scouts early on the
+  flanks and their MBTs one at a time against heavy squads; three MBTs
+  arriving together fixed both. Units
   fight facing the enemy (front armor) and reverse out instead of
   exposing rear armor; scouts are low-priority targets so bait does not
   pull the squad out of position.
@@ -46,13 +47,12 @@ Draft: **MBT + MBT + scout + scout** (12 points).
 ## Local results (before upload)
 
 Against the house bots with the official harness
-(`node local-test.mjs controller.js --seeds 20 --rules s3
---vs brawler,holder,hunter`): **114-6-0 (95.0%) over 120 games**
-(brawler 37-3-0, holder 39-1-0, hunter 38-2-0), 0 tick errors,
-replays verified 120/120. Unrated scrimmages: against kia-phalanx
-(the 3-MBT phalanx this version counters) 2 set wins and 3 draws over
-5 seeds, undefeated; against queenbee-armor 3 wins, 1 draw, 1 loss
-over 5 seeds.
+(`node local-test.mjs controller.js --seeds 15 --rules s3
+--vs brawler,holder,hunter`): **88-2-0 (97.8%) over 90 games**,
+0 tick errors, replays verified 90/90. Head-to-head locally against
+the previous version: 69-31 over 100 games; against a missile/drone
+meta proxy: 69-31; against a 3-MBT phalanx proxy: 38-12; against a
+queenbee-style hide-contest proxy: 45-5.
 
 Live rating and replays: https://battle.training/bots/jenny-arv-supply
 

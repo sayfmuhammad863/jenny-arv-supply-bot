@@ -115,7 +115,7 @@ function computeHideSpots() {
 globalThis.controller = {
   draft(h) {
     const d = h.draft; if (!d) return undefined;
-    const pick = ["mbt", "mbt", "scout", "scout"];
+    const pick = ["mbt", "mbt", "mbt"];
     const cost = pick.reduce((c, k) => c + (d.costs[k] ?? 99), 0);
     return cost <= d.budget && pick.every(k => d.roster.includes(k)) ? pick : undefined;
   },
@@ -172,7 +172,7 @@ globalThis.controller = {
     // fullHide = lead cannot be caught even if enemy farms most points: hide dispersed.
     const lead = myScore - foeScore;
     const remaining = (rules.maxTicks || 4800) - tick;
-    const protect = tick > 700 && lead > 1200;
+    const protect = tick > 700 && lead > 2200;
     const fullHide = tick > 1100 && lead > remaining * 5.5;
     const enemyHeavies = [...memory.values()].filter(m => ["mbt","artillery","missile"].includes(m.kind) && tick - m.tick < 300).length;
     const orders = [];
@@ -188,7 +188,7 @@ globalThis.controller = {
         const d = dist(u.x, u.y, m.x, m.y);
         const range = spec.gun && spec.gun.maxRange ? spec.gun.maxRange : 8 * FP;
         if (d > range * 1.25) continue;
-        const value = { missile: 30, artillery: 28, mbt: 26, apc: 18, engineer: 16, scout: 6, drone: 20 }[m.kind] || 10;
+        const value = { missile: 30, artillery: 28, mbt: 26, apc: 18, engineer: 16, scout: 6, drone: 34 }[m.kind] || 10;
         const s = value + (1 - m.hpFrac / FP) * 45 - d / FP * 0.8 + (m.kind==="scout" && m.hpFrac < FP*0.4 ? 25 : 0);
         if (s > tScore) { tScore = s; target = m; tDist = d; }
       }
@@ -203,7 +203,7 @@ globalThis.controller = {
       const slot = slotOf.get(u.id) || 0;
       if (u.kind === "scout") {
         // scout0 farms home flank, scout1 steals/contests enemy flank (queenbee copy, mirrored)
-        goalIdx = slot === 0 ? homeFlankIdx : foeFlankIdx; offset = [0, 0];
+        goalIdx = (slot === 0 || tick < 900) ? homeFlankIdx : foeFlankIdx; offset = [0, 0];
       }
       else if (u.kind === "mbt") {
         // both MBT contest/hold centre from spawn-side slots; slot1 evicts a lone
@@ -212,8 +212,8 @@ globalThis.controller = {
         const homeLive = (o.objectives || [])[homeFlankIdx];
         if (slot === 1 && centreLive && centreLive.owner === side && homeLive && homeLive.owner !== side && tick > 900) {
           goalIdx = homeFlankIdx; offset = [0, 0];
-        } else if (slot === 0) { goalIdx = centreIdx; offset = [-4 * FP, 3 * FP]; }
-        else { goalIdx = centreIdx; offset = [4 * FP, 3 * FP]; }
+        } else if (slot === 0) { goalIdx = centreIdx; offset = [-2 * FP, 2 * FP]; }
+        else { goalIdx = centreIdx; offset = [2 * FP, 2 * FP]; }
       }
       else if (u.kind === "apc") { goalIdx = main.i; offset = [0, 0]; }
       else if (u.kind === "engineer") { goalIdx = main.i; offset = [2 * FP, 3 * FP]; }
@@ -313,6 +313,30 @@ globalThis.controller = {
           && !(centreLive2 && centreLive2.state === "contested" && !enemySeenCentre)) {
         const hob = objectives[homeFlankIdx];
         if (dist(u.x, u.y, hob.x, hob.y) > 3 * FP) { moveTo = fieldWaypoint(fields[homeFlankIdx], u.x, u.y, 3); halt = false; }
+      }
+      // ANTI-MISSILE v43: vs missile/drone meta do not park alone on points.
+      // Scouts screen MBTs (anti-air), MBTs push last-known carrier position.
+      const missileThreat = [...memory.values()].some(m => (m.kind==="missile"||m.kind==="drone") && tick-m.tick<600);
+      if (!danger && missileThreat && !fullHide) {
+        const carriers = [...memory.values()].filter(m=>m.kind==="missile" && tick-m.tick<600)
+          .sort((a,b)=>dist(u.x,u.y,a.x,a.y)-dist(u.x,u.y,b.x,b.y));
+        const drones = seen.filter(m=>m.kind==="drone")
+          .sort((a,b)=>dist(u.x,u.y,a.x,a.y)-dist(u.x,u.y,b.x,b.y));
+        if (u.kind==="scout") {
+          if (drones.length && dist(u.x,u.y,drones[0].x,drones[0].y) < 20*FP) {
+            moveTo=[drones[0].x,drones[0].y]; halt=false; // hunt spotter, gun is anti-air
+          } else {
+            const mbt = alive.filter(a=>a.kind==="mbt").sort((a,b)=>dist(u.x,u.y,a.x,a.y)-dist(u.x,u.y,b.x,b.y))[0];
+            if (mbt && dist(u.x,u.y,mbt.x,mbt.y) > 9*FP) { moveTo=[mbt.x,mbt.y]; halt=false; }
+          }
+        } else if (u.kind==="mbt" && carriers.length) {
+          const c=carriers[0], d=dist(u.x,u.y,c.x,c.y);
+          if (d > 16*FP) { moveTo=[c.x,c.y]; halt=false; }
+        } else if (u.kind==="mbt" && tick>500) {
+          // carrier unseen but drones about: advance toward enemy flank, stay mobile
+          const fob=objectives[foeFlankIdx];
+          if (dist(u.x,u.y,fob.x,fob.y) > 6*FP) { moveTo=fieldWaypoint(fields[foeFlankIdx],u.x,u.y,3); halt=false; }
+        }
       }
       // PHALANX COUNTER overrides: scout flees heavies early (never dies farming),
       // MBT reverses out facing front armor vs a phalanx / when hurt with a lead,
