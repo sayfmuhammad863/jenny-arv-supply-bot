@@ -12,7 +12,7 @@ terrain (nature, city, and giant-bridge maps in Season 3).
 
 ## How it plays
 
-Draft: **MBT + MBT + MBT** (12 points) — v6, a 3-MBT phalanx rush.
+Draft: **MBT + MBT + MBT** (12 points) — v8 (locked final version), a 3-MBT phalanx rush refined over many locally tested iterations.
 
 - **Pathfinding first.** In `hello()` it builds a terrain-speed-weighted
   Dijkstra distance field from every objective, so hulls route around
@@ -46,13 +46,13 @@ Draft: **MBT + MBT + MBT** (12 points) — v6, a 3-MBT phalanx rush.
 
 ## Local results (before upload)
 
-Against the house bots with the official harness
-(`node local-test.mjs controller.js --seeds 15 --rules s3
---vs brawler,holder,hunter`): **88-2-0 (97.8%) over 90 games**,
-0 tick errors, replays verified 90/90. Head-to-head locally against
-the previous version: 69-31 over 100 games; against a missile/drone
-meta proxy: 69-31; against a 3-MBT phalanx proxy: 38-12; against a
-queenbee-style hide-contest proxy: 45-5.
+v8 was selected as the strongest of all locally built candidates and is
+locked in for the run to 100 ranked sets. Local evidence (0 tick errors):
+head-to-head against the previous active v7, **219-176-5 over 400 games**
+(two seed batches); against a missile/drone meta proxy **297-102-1 over
+400**, vs v7's 292-107-1 on the same seeds; queenbee-style hide-contest
+proxy 96-4 over 100. Earlier v6 baseline against the house bots with the
+official harness: 88-2-0 (97.8%) over 90 games.
 
 Live rating and replays: https://battle.training/bots/jenny-arv-supply
 

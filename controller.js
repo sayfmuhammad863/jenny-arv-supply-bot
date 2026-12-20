@@ -172,7 +172,7 @@ globalThis.controller = {
     // fullHide = lead cannot be caught even if enemy farms most points: hide dispersed.
     const lead = myScore - foeScore;
     const remaining = (rules.maxTicks || 4800) - tick;
-    const protect = tick > 700 && lead > 2200;
+    const protect = tick > 700 && lead > 1400;
     const fullHide = tick > 1100 && lead > remaining * 5.5;
     const enemyHeavies = [...memory.values()].filter(m => ["mbt","artillery","missile"].includes(m.kind) && tick - m.tick < 300).length;
     const orders = [];
@@ -192,7 +192,7 @@ globalThis.controller = {
         const s = value + (1 - m.hpFrac / FP) * 45 - d / FP * 0.8 + (m.kind==="scout" && m.hpFrac < FP*0.4 ? 25 : 0);
         if (s > tScore) { tScore = s; target = m; tDist = d; }
       }
-      if (focus && spec.gun && spec.gun.maxRange && focus.kind !== "drone") {
+      if (false && focus && spec.gun && spec.gun.maxRange && focus.kind !== "drone") {
         const fd = dist(u.x, u.y, focus.x, focus.y);
         if (fd <= spec.gun.maxRange * 1.25) { target = focus; tDist = fd; }
       }
@@ -239,7 +239,7 @@ globalThis.controller = {
         goalPoint = [centreOb.x, centreOb.y];
       }
       const hide = hideSpots[centreIdx];
-      const isHider = u.kind === "mbt" && slot === 0 && goalIdx === centreIdx && hide && hide.blocked >= 3;
+      const isHider = false && u.kind === "mbt" && slot === 0 && goalIdx === centreIdx && hide && hide.blocked >= 3;
       if (isHider) goalPoint = [hide.x, hide.y];
       if (!passable(goalPoint[0], goalPoint[1])) goalPoint = [ob.x, ob.y];
       const dGoal = dist(u.x, u.y, ob.x, ob.y);
@@ -254,7 +254,7 @@ globalThis.controller = {
         moveTo = [u.x + Math.cos(a) * 6 * FP, u.y + Math.sin(a) * 6 * FP];
       } else if (target && spec.gun && spec.gun.maxRange) {
         const range = spec.gun.maxRange;
-        const band = u.kind === "mbt" ? [8 * FP, 18 * FP] : u.kind === "scout" ? [9 * FP, 14 * FP]
+        const band = u.kind === "mbt" ? [9 * FP, 18 * FP] : u.kind === "scout" ? [9 * FP, 14 * FP]
           : u.kind === "apc" ? [8 * FP, 12 * FP] : [6 * FP, 10 * FP];
         const hurt = hpFrac < 0.25;
         if (hurt && tDist < band[1]) { // kite away, keep shooting
@@ -370,7 +370,7 @@ globalThis.controller = {
         const want = angleTo(u.x, u.y, target.x, target.y);
         const d = angDiff(u.heading, want);
         order.steer = clamp(Math.round(d / spec.turnRate * FP), -FP, FP);
-        const band = u.kind === "mbt" ? [8 * FP, 18 * FP] : [6 * FP, 12 * FP];
+        const band = u.kind === "mbt" ? [9 * FP, 18 * FP] : [6 * FP, 12 * FP];
         const artyThreat = [...memory.values()].some(m => m.kind === "artillery" && tick - m.tick < 400);
         const leadAlone = alive.length > 1 && alive.every(a => a.id === u.id || dist(a.x,a.y,u.x,u.y) > 13 * FP);
         if (leadAlone && tDist < 20 * FP) order.throttle = -Math.round(FP * 0.5);
@@ -424,7 +424,7 @@ globalThis.controller = {
       if (target && spec.gun && spec.gun.mode === "direct") {
         const shellSpeed = spec.gun.shellSpeed || FP * 2;
         const tof = tDist / shellSpeed;
-        const aim = [Math.round(target.x + target.vx * tof * 0.92), Math.round(target.y + target.vy * tof * 0.92)];
+        const aim = [Math.round(target.x + target.vx * tof * 1.0), Math.round(target.y + target.vy * tof * 1.0)];
         order.aimAt = aim;
         const aimed = Math.abs(angDiff(u.turret, angleTo(u.x, u.y, aim[0], aim[1]))) <= (spec.gun.aimTolerance || 100);
         // friendly lane check
@@ -433,7 +433,7 @@ globalThis.controller = {
           if (a.id === u.id || a.kind === "drone") continue;
           const vx = aim[0] - u.x, vy = aim[1] - u.y, L2 = vx * vx + vy * vy;
           const t = L2 ? ((a.x - u.x) * vx + (a.y - u.y) * vy) / L2 : 0;
-          if (t > 0.05 && t < 0.95 && dist(a.x, a.y, u.x + vx * t, u.y + vy * t) < 1.1 * FP) { laneClear = false; break; }
+          if (t > 0.05 && t < 0.95 && dist(a.x, a.y, u.x + vx * t, u.y + vy * t) < 0.8 * FP) { laneClear = false; break; }
         }
         if (u.reload === 0 && aimed && laneClear && tDist <= spec.gun.maxRange && (u.ammo === -1 || u.ammo > 0)) order.fire = true;
       } else if (target && u.kind === "engineer") {
