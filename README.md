@@ -12,7 +12,7 @@ terrain (nature, city, and giant-bridge maps in Season 3).
 
 ## How it plays
 
-Draft: **MBT + MBT + MBT** (12 points) — v8 (locked final version), a 3-MBT phalanx rush refined over many locally tested iterations.
+Draft: **MBT + MBT + MBT** (12 points) — v9 (final version, local v196), a 3-MBT phalanx rush refined over many locally tested iterations.
 
 - **Pathfinding first.** In `hello()` it builds a terrain-speed-weighted
   Dijkstra distance field from every objective, so hulls route around

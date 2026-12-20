@@ -254,7 +254,7 @@ globalThis.controller = {
         moveTo = [u.x + Math.cos(a) * 6 * FP, u.y + Math.sin(a) * 6 * FP];
       } else if (target && spec.gun && spec.gun.maxRange) {
         const range = spec.gun.maxRange;
-        const band = u.kind === "mbt" ? [9 * FP, 18 * FP] : u.kind === "scout" ? [9 * FP, 14 * FP]
+        const band = u.kind === "mbt" ? [8 * FP, 16 * FP] : u.kind === "scout" ? [9 * FP, 14 * FP]
           : u.kind === "apc" ? [8 * FP, 12 * FP] : [6 * FP, 10 * FP];
         const hurt = hpFrac < 0.25;
         if (hurt && tDist < band[1]) { // kite away, keep shooting
@@ -370,7 +370,7 @@ globalThis.controller = {
         const want = angleTo(u.x, u.y, target.x, target.y);
         const d = angDiff(u.heading, want);
         order.steer = clamp(Math.round(d / spec.turnRate * FP), -FP, FP);
-        const band = u.kind === "mbt" ? [9 * FP, 18 * FP] : [6 * FP, 12 * FP];
+        const band = u.kind === "mbt" ? [8 * FP, 16 * FP] : [6 * FP, 12 * FP];
         const artyThreat = [...memory.values()].some(m => m.kind === "artillery" && tick - m.tick < 400);
         const leadAlone = alive.length > 1 && alive.every(a => a.id === u.id || dist(a.x,a.y,u.x,u.y) > 13 * FP);
         if (leadAlone && tDist < 20 * FP) order.throttle = -Math.round(FP * 0.5);
@@ -403,7 +403,7 @@ globalThis.controller = {
         for (const a of alive) {
           if (a.id === u.id) continue;
           const d = dist(u.x, u.y, a.x, a.y);
-          if (d < 4.0 * FP && d > 0) want = (want + (angDiff(want, angleTo(a.x, a.y, u.x, u.y)) > 0 ? 180 : -180)) & (FULL - 1);
+          if (d < 6.0 * FP && d > 0) want = (want + (angDiff(want, angleTo(a.x, a.y, u.x, u.y)) > 0 ? 180 : -180)) & (FULL - 1);
         }
         const d = angDiff(u.heading, want);
         order.steer = clamp(Math.round(d / spec.turnRate * FP), -FP, FP);
