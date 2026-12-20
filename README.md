@@ -12,7 +12,7 @@ terrain (nature, city, and giant-bridge maps in Season 3).
 
 ## How it plays
 
-Draft: **MBT + MBT + MBT** (12 points) — v9 (final version, local v196), a 3-MBT phalanx rush refined over many locally tested iterations.
+Draft: **MBT + MBT + missile** — v10 (local v198), a counter built after dissecting a sparring copy of fridaykirana v15: MBT screen contests centre and hunts carriers, missile carrier locks drones first then carriers from behind the screen, shadow evasion breaks locks, blind-mode split farms objectives. Local test vs v15 sparring copy, 400 games both sides: W247-L150-D3 (62.13%), err0. Bridge draft: MBT + missile + drone + scout.
 
 - **Pathfinding first.** In `hello()` it builds a terrain-speed-weighted
   Dijkstra distance field from every objective, so hulls route around
