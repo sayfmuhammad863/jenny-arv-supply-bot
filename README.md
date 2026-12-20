@@ -12,7 +12,7 @@ terrain (nature, city, and giant-bridge maps in Season 3).
 
 ## How it plays
 
-Draft: **MBT + MBT + missile** — v10 (local v198), a counter built after dissecting a sparring copy of fridaykirana v15: MBT screen contests centre and hunts carriers, missile carrier locks drones first then carriers from behind the screen, shadow evasion breaks locks, blind-mode split farms objectives. Local test vs v15 sparring copy, 400 games both sides: W247-L150-D3 (62.13%), err0. Bridge draft: MBT + missile + drone + scout.
+Draft: **MBT + MBT + MBT** — v11 (local v199), a small incremental upgrade of v9 rather than a total rebuild: ally separation 6→5 tiles only, keeping the v9 3-MBT draft and MBT fight band 8–16. Six one-knob variants from v9 were screened locally; separation 5 was the best and was confirmed on fresh seed sets (below).
 
 - **Pathfinding first.** In `hello()` it builds a terrain-speed-weighted
   Dijkstra distance field from every objective, so hulls route around
@@ -46,13 +46,14 @@ Draft: **MBT + MBT + missile** — v10 (local v198), a counter built after disse
 
 ## Local results (before upload)
 
-v8 was selected as the strongest of all locally built candidates and is
-locked in for the run to 100 ranked sets. Local evidence (0 tick errors):
-head-to-head against the previous active v7, **219-176-5 over 400 games**
-(two seed batches); against a missile/drone meta proxy **297-102-1 over
-400**, vs v7's 292-107-1 on the same seeds; queenbee-style hide-contest
-proxy 96-4 over 100. Earlier v6 baseline against the house bots with the
-official harness: 88-2-0 (97.8%) over 90 games.
+v11 is locked in for the run to 100 ranked sets — no further versions.
+Local evidence (0 tick errors): head-to-head against v9, **156-138-6 over
+300 games** across three fresh seed sets (52-44-4, 54-46-0, 50-48-2).
+Regression checks on the same seeds: missile/drone meta proxy 31-19
+(same as v9), vega proxy 43-7 vs v9's 42-7-1, combined proxy 44-6 vs
+v9's 46-4 (small regression, disclosed). As of 21 Dec 2026 the bot had
+played 54 ranked sets across versions on the public ladder, rated 1452
+in its latest set, above the house-starter baseline (~849).
 
 Live rating and replays: https://battle.training/bots/jenny-arv-supply
 
