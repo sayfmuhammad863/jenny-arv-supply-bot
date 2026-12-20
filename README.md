@@ -12,7 +12,7 @@ terrain (nature, city, and giant-bridge maps in Season 3).
 
 ## How it plays
 
-Draft: **MBT + MBT + MBT** — v11 (local v199), a small incremental upgrade of v9 rather than a total rebuild: ally separation 6→5 tiles only, keeping the v9 3-MBT draft and MBT fight band 8–16. Six one-knob variants from v9 were screened locally; separation 5 was the best and was confirmed on fresh seed sets (below).
+Draft: **MBT + MBT + MBT** — v12 (local v200), an incremental upgrade of v11/v9: when a missile/drone threat is remembered and the carrier is unseen, MBTs advance to hunt from tick 150 instead of 500, and threat memory lasts 1500 ticks instead of 600. Everything else (3-MBT draft, separation 5, fight band 8–16) is unchanged.
 
 - **Pathfinding first.** In `hello()` it builds a terrain-speed-weighted
   Dijkstra distance field from every objective, so hulls route around
@@ -46,14 +46,14 @@ Draft: **MBT + MBT + MBT** — v11 (local v199), a small incremental upgrade of 
 
 ## Local results (before upload)
 
-v11 is locked in for the run to 100 ranked sets — no further versions.
-Local evidence (0 tick errors): head-to-head against v9, **156-138-6 over
-300 games** across three fresh seed sets (52-44-4, 54-46-0, 50-48-2).
-Regression checks on the same seeds: missile/drone meta proxy 31-19
-(same as v9), vega proxy 43-7 vs v9's 42-7-1, combined proxy 44-6 vs
-v9's 46-4 (small regression, disclosed). As of 21 Dec 2026 the bot had
-played 54 ranked sets across versions on the public ladder, rated 1452
-in its latest set, above the house-starter baseline (~849).
+v12 is locked in for the run to 100 ranked sets.
+Local evidence (0 tick errors): against a missile/drone sparring bot on
+fresh seeds, v12 went **42-158 over 200 games** vs v11's 32-168 on the
+same seeds, with first-shot median tick 394 vs 833. No-regression checks
+(paired seeds): vs v11 98-98-4/200, house hunter 95/100 vs v11's 94/100,
+house brawler identical 98/100. As of 21 Dec 2026 the bot had played 55
+ranked sets across versions on the public ladder, rated 1419 in its
+latest set, above the house-starter baseline (~861).
 
 Live rating and replays: https://battle.training/bots/jenny-arv-supply
 

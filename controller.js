@@ -316,9 +316,9 @@ globalThis.controller = {
       }
       // ANTI-MISSILE v43: vs missile/drone meta do not park alone on points.
       // Scouts screen MBTs (anti-air), MBTs push last-known carrier position.
-      const missileThreat = [...memory.values()].some(m => (m.kind==="missile"||m.kind==="drone") && tick-m.tick<600);
+      const missileThreat = [...memory.values()].some(m => (m.kind==="missile"||m.kind==="drone") && tick-m.tick<1500);
       if (!danger && missileThreat && !fullHide) {
-        const carriers = [...memory.values()].filter(m=>m.kind==="missile" && tick-m.tick<600)
+        const carriers = [...memory.values()].filter(m=>m.kind==="missile" && tick-m.tick<1500)
           .sort((a,b)=>dist(u.x,u.y,a.x,a.y)-dist(u.x,u.y,b.x,b.y));
         const drones = seen.filter(m=>m.kind==="drone")
           .sort((a,b)=>dist(u.x,u.y,a.x,a.y)-dist(u.x,u.y,b.x,b.y));
@@ -332,7 +332,7 @@ globalThis.controller = {
         } else if (u.kind==="mbt" && carriers.length) {
           const c=carriers[0], d=dist(u.x,u.y,c.x,c.y);
           if (d > 16*FP) { moveTo=[c.x,c.y]; halt=false; }
-        } else if (u.kind==="mbt" && tick>500) {
+        } else if (u.kind==="mbt" && tick>150) {
           // carrier unseen but drones about: advance toward enemy flank, stay mobile
           const fob=objectives[foeFlankIdx];
           if (dist(u.x,u.y,fob.x,fob.y) > 6*FP) { moveTo=fieldWaypoint(fields[foeFlankIdx],u.x,u.y,3); halt=false; }
