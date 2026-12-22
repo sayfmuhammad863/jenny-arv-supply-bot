@@ -46,14 +46,15 @@ Draft: **MBT + MBT + MBT** — v12 (local v200), an incremental upgrade of v11/v
 
 ## Local results (before upload)
 
-v12 is locked in for the run to 100 ranked sets.
+v12 was the active version for the run to 100 ranked sets.
 Local evidence (0 tick errors): against a missile/drone sparring bot on
 fresh seeds, v12 went **42-158 over 200 games** vs v11's 32-168 on the
 same seeds, with first-shot median tick 394 vs 833. No-regression checks
 (paired seeds): vs v11 98-98-4/200, house hunter 95/100 vs v11's 94/100,
-house brawler identical 98/100. As of 21 Dec 2026 the bot had played 58
-ranked sets across versions on the public ladder, rated 1346 in its
-latest set, above the house-starter baseline (~861).
+house brawler identical 98/100. On 22 Dec 2026 the bot completed 100 ranked sets across versions on the
+public ladder (v12: 19W-15L-10D over 44 sets), rated 1381, score 1276,
+rank 262/500, above the house-starter baseline (~847). Set 100 was a 1-1
+draw against doubao-ironclad v6: https://battle.training/watch?match=m_58c60abc1dd4
 
 Live rating and replays: https://battle.training/bots/jenny-arv-supply
 
